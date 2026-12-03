@@ -5,8 +5,8 @@
 #   - libmpv.so.2 (mpv 0.41.0, -Dgpl=false) com a libplacebo 7.360.1 (LGPL 2.1+), o libass 0.17.5 (ISC) e a libdisplay-info 0.2.0
 #     (MIT) estáticos dentro: o 22.04 não tem a libplacebo nova que o mpv 0.41 pede nem a libdisplay-info (sem ela o meson desliga
 #     o `drm` e, junto, o `vaapi-drm`, o caminho do VAAPI no modo LGPL); o libass do sistema é o 0.15;
-#   - o FFmpeg 9.0.2 compartilhado ao lado (libavcodec.so.63 e as outras; LGPL 2.1+, sem --enable-gpl/--enable-nonfree), com o
-#     dav1d 1.5.4 (BSD-2) estático dentro do libavcodec: a pessoa pode trocar qualquer um deles (o que a LGPL pede);
+#   - o FFmpeg 9.0.3 compartilhado ao lado (libavcodec.so.63 e as outras; LGPL 2.1+, sem --enable-gpl/--enable-nonfree), com o
+#     dav1d 1.5.5 (BSD-2) estático dentro do libavcodec: a pessoa pode trocar qualquer um deles (o que a LGPL pede);
 #   - RUNPATH $ORIGIN em todos: o libmpv acha o FFmpeg na própria pasta (/usr/lib/resonance no .deb e no AppImage);
 #   - do sistema: gnutls, libva/libva-drm, libdrm, gbm, EGL, o áudio (PulseAudio e ALSA), FreeType, FriBidi, HarfBuzz, fontconfig,
 #     zlib e bzip2 (a lista exata sai no BUILDINFO; o Depends do .deb é ela). Sem Wayland no mpv: o 22.04 tem a wayland-client 1.20
@@ -14,7 +14,7 @@
 #
 # Uso (como root, num contêiner `ubuntu:22.04` --platform linux/amd64; num runner ubuntu-22.04, com sudo):
 #   INSTALAR_DEPENDENCIAS=1 packaging/linux/build-libmpv-lgpl.sh <pasta-dos-fontes> <prefixo> [<núcleos>]
-#   fontes (assinaturas conferidas antes, SHA256SUMS ao lado): ffmpeg 9.0.2, mpv 0.41.0, libass 0.17.5, dav1d 1.5.4,
+#   fontes (assinaturas conferidas antes, SHA256SUMS ao lado): ffmpeg 9.0.3, mpv 0.41.0, libass 0.17.5, dav1d 1.5.5,
 #   libdisplay-info 0.2.0; a libplacebo vem do git (tag assinada v7.360.1, commit conferido). O prefixo fica gravado no libavcodec
 #   (o configure vai no `avcodec_configuration()`): use um caminho neutro (a release deps usou /opt/libmpv-lgpl).
 # Saída: <prefixo>/dist/ com libmpv.so.2 e as bibliotecas do FFmpeg (arquivos de verdade, com o nome do SONAME, sem links), o
@@ -65,7 +65,7 @@ EOF
 
 step dav1d
 if ! have dav1d; then
-tar -xJf "$SRC/dav1d-1.5.4.tar.xz" -C "$WORK" && cd "$WORK/dav1d-1.5.4"
+tar -xJf "$SRC/dav1d-1.5.5.tar.xz" -C "$WORK" && cd "$WORK/dav1d-1.5.5"
 meson setup build "${M[@]}" -Denable_tools=false -Denable_tests=false -Denable_examples=false -Denable_docs=false
 meson install -C build > /dev/null
 publicize dav1d
@@ -103,7 +103,7 @@ fi
 
 step ffmpeg
 if ! have libavcodec; then
-tar -xJf "$SRC/ffmpeg-9.0.2.tar.xz" -C "$WORK" && cd "$WORK/ffmpeg-9.0.2"
+tar -xJf "$SRC/ffmpeg-9.0.3.tar.xz" -C "$WORK" && cd "$WORK/ffmpeg-9.0.3"
 # Sem --enable-gpl, sem --enable-nonfree, sem --enable-version3: o configure recusa qualquer biblioteca GPL e o resultado é
 # LGPL 2.1 ou posterior (conferido no fim, na licença gravada no libavcodec). O X11 (xlib/xcb) fica de fora: o mpv cria o
 # VADisplay dele pelo DRM, e o app desenha pela API de render.
@@ -164,7 +164,7 @@ own="$(cd "$OUT" && ls -- *.so.*)"
   sed 's/^/  /' "$SRC/SHA256SUMS"
   echo "  libplacebo v7.360.1 (git, tag assinada) commit $LIBPLACEBO_COMMIT"
   echo
-  echo "== FFmpeg 9.0.2: o configure (sem --enable-gpl, --enable-nonfree nem --enable-version3)"
+  echo "== FFmpeg 9.0.3: o configure (sem --enable-gpl, --enable-nonfree nem --enable-version3)"
   cat "$PREFIX/ffmpeg-configure.txt"
   echo "configuração gravada dentro do libavcodec: $config"
   echo

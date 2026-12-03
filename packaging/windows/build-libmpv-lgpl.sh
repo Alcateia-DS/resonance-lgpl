@@ -9,8 +9,8 @@
 #
 # Uso (no contêiner da imagem do P1, ubuntu:24.04 com mingw-w64, meson, nasm e pkg-config):
 #   packaging/windows/build-libmpv-lgpl.sh <pasta-dos-fontes> <prefixo>
-#   fontes (assinaturas conferidas antes, SHA256SUMS ao lado): ffmpeg 9.0.2, mpv 0.41.0, freetype 2.14.3, fribidi 1.0.17,
-#   harfbuzz 14.5.1, libass 0.17.5; a libplacebo vem do git (tag assinada v7.360.1, commit conferido). O prefixo fica gravado no
+#   fontes (assinaturas conferidas antes, SHA256SUMS ao lado): ffmpeg 9.0.3, mpv 0.41.0, freetype 2.14.3, fribidi 1.0.18,
+#   harfbuzz 15.2.0, libass 0.17.5; a libplacebo vem do git (tag assinada v7.360.1, commit conferido). O prefixo fica gravado no
 #   DLL (o configure do FFmpeg vai no `avcodec_configuration()`): use um caminho neutro (o P1 usou /opt/win64).
 # Saída: <prefixo>/bin/libmpv-2.dll e <prefixo>/BUILDINFO.txt (a prova do modo LGPL), com o LICENSE.LGPL, o Copyright do mpv e o
 # LICENSE.md do FFmpeg ao lado.
@@ -67,14 +67,14 @@ fi
 
 step fribidi
 if ! have fribidi; then
-tar -xJf "$SRC/fribidi-1.0.17.tar.xz" -C "$WORK" && cd "$WORK/fribidi-1.0.17"
+tar -xJf "$SRC/fribidi-1.0.18.tar.xz" -C "$WORK" && cd "$WORK/fribidi-1.0.18"
 meson setup build "${M[@]}" -Ddocs=false -Dbin=false -Dtests=false
 meson install -C build > /dev/null
 fi
 
 step harfbuzz
 if ! have harfbuzz; then
-tar -xJf "$SRC/harfbuzz-14.5.1.tar.xz" -C "$WORK" && cd "$WORK/harfbuzz-14.5.1"
+tar -xJf "$SRC/harfbuzz-15.2.0.tar.xz" -C "$WORK" && cd "$WORK/harfbuzz-15.2.0"
 meson setup build "${M[@]}" -Dfreetype=enabled -Dglib=disabled -Dgobject=disabled -Dcairo=disabled -Dchafa=disabled \
   -Dicu=disabled -Dgraphite2=disabled -Dpng=disabled -Dzlib=disabled -Dtests=disabled -Ddocs=disabled -Dutilities=disabled \
   -Dintrospection=disabled -Dbenchmark=disabled -Dsubset=disabled -Draster=disabled -Dvector=disabled -Dgpu=disabled \
@@ -92,7 +92,7 @@ fi
 
 step ffmpeg
 if ! have libavcodec; then
-tar -xJf "$SRC/ffmpeg-9.0.2.tar.xz" -C "$WORK" && cd "$WORK/ffmpeg-9.0.2"
+tar -xJf "$SRC/ffmpeg-9.0.3.tar.xz" -C "$WORK" && cd "$WORK/ffmpeg-9.0.3"
 # Sem --enable-gpl, sem --enable-nonfree, sem --enable-version3: o configure recusa qualquer biblioteca GPL e o resultado é
 # LGPL 2.1 ou posterior (conferido no fim, na licença gravada dentro do DLL)
 ./configure --prefix="$PREFIX" --target-os=mingw32 --arch=x86_64 --cross-prefix="$HOST-" --cc="$HOST-gcc-posix" \
@@ -139,6 +139,8 @@ cp Copyright LICENSE.LGPL "$PREFIX/"
 
 step prova
 DLL="$PREFIX/bin/libmpv-2.dll"
+# sem os símbolos de depuração: o pacote leva a DLL deste jeito
+"$HOST-strip" "$DLL"
 license="$(grep -a -o -m1 "libavcodec license: [A-Za-z0-9 .]*" "$DLL")"
 config="$(strings -a "$DLL" | grep -m1 -- "^--prefix=.*--enable-zlib" || true)"
 [ "$license" = "libavcodec license: LGPL version 2.1 or later" ] || { echo "licença do FFmpeg inesperada: $license"; exit 1; }
@@ -150,7 +152,7 @@ grep -qE "^ +gpl +: false" "$WORK/mpv-summary.txt" || { echo "o mpv não saiu co
   sed 's/^/  /' "$SRC/SHA256SUMS"
   echo "  libplacebo v7.360.1 (git, tag assinada) commit $LIBPLACEBO_COMMIT"
   echo
-  echo "== FFmpeg 9.0.2: o configure (sem --enable-gpl, --enable-nonfree nem --enable-version3)"
+  echo "== FFmpeg 9.0.3: o configure (sem --enable-gpl, --enable-nonfree nem --enable-version3)"
   cat "$PREFIX/ffmpeg-configure.txt"
   echo "configuração gravada dentro do DLL: $config"
   echo
